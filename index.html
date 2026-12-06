@@ -156,6 +156,13 @@ input:focus,select:focus{outline:0;border-color:var(--br);box-shadow:0 0 0 4px c
   .np{display:none!important}
 }
 .brandrow{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:var(--cd);border:1px solid var(--bd);border-radius:20px;padding:16px}.brandrow img{width:150px;height:auto;max-height:110px;object-fit:contain;background:#fff;border-radius:12px;padding:6px}.brandbtns{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+
+/* ===== single test report: always one A4 page ===== */
+.rep.one{max-height:277mm;overflow:hidden;box-sizing:border-box}
+@media print{
+  .rep.one{max-height:277mm;overflow:hidden;page-break-after:avoid;page-break-before:avoid;page-break-inside:avoid}
+  .rep.one *{page-break-inside:avoid}
+}
 </style>
 </head>
 <body>
@@ -269,10 +276,11 @@ const SEL=(id,l,o,d,ex='')=>`<label>${l}<select id="${id}" ${ex}>${o.map(([v,t])
 const YN=[[0,'لا'],[1,'نعم']],f=(x,d=2)=>x==null||isNaN(x)?'–':(+x).toFixed(d);
 const saveIn=()=>{const m={};document.querySelectorAll('#v input,#v select').forEach(e=>{if(!e.id.startsWith('pj_'))m[e.id]=e.type==='checkbox'?(e.checked?'1':'0'):e.value});S.inp[S.v]=m;if(S.v==='sc')S.scCols=scReadCols();if(S.projEdit&&el('pj_project'))S.proj=readProj();save()};
 const sec=(t,x)=>`<div class="c sec"><h4>${t}</h4>${x}</div>`,hp=t=>`<p class="hp">${t}</p>`,bn=(c,m)=>`<div class="bn ${c}">${m}</div>`;
-const out=(html,key,data={})=>{$('#out').innerHTML=html;if(key){setR(key,{...data,html});const ck=el('addrep');if(ck&&ck.checked&&data.pdf)addRep(key,data.pdf)};$('#out').scrollIntoView?.({behavior:'smooth',block:'start'})};
+const out=(html,key,data={})=>{$('#out').innerHTML=html;if(key){setR(key,{...data,html});};$('#out').scrollIntoView?.({behavior:'smooth',block:'start'})};
 function addRep(key,pdf){const p=curP();p.rep=p.rep||[];let sum=null;try{sum=sumOf(key)}catch(e){}p.rep.push({id:'r'+Date.now()+Math.random().toString(36).slice(2,6),key,title:pdf.title,sum,pdf});save()}
 const fail=e=>{$('#out').innerHTML=bn('e','⚠ '+(e.message||e))};
-const act=fn=>`<div class="np">${incBar()}</div><div class="np bar"><button onclick="${fn}()">احسب واحفظ</button><button class="s" onclick="pdfOut()">PDF</button><button class="s" onclick="xlsxTest()">Excel</button></div><div id="out">${(R(S.v)||{}).html||''}</div>`;
+const act=fn=>`<div class="np bar"><button onclick="${fn}()">احسب</button><button class="s" onclick="saveTest('${S.v}')">احفظ في التقرير الشامل</button><button class="s" onclick="pdfOut()">PDF</button><button class="s" onclick="xlsxTest()">Excel</button></div><div id="out">${(R(S.v)||{}).html||''}</div>`;
+function saveTest(k){const r=R(k);if(!r||!r.pdf){$('#out').insertAdjacentHTML('afterbegin',bn('w','احسب الاختبار الأول، وبعدين احفظه.'));return}addRep(k,r.pdf);$('#out').insertAdjacentHTML('afterbegin',bn('o','اتحفظ في التقرير الشامل ✓ (الخانة دي بتتضاف لكل ما تحفظ)'))}
 const TT={sieve:'المناخل',att:'حدود أتربيرج',proc:'بروكتور المعدل',sc:'المخروط الرملي',plate:'تحميل اللوحة',aashto:'AASHTO',uscs:'USCS',sg:'الوزن النوعي للركام',all:'التقرير الشامل'};
 const SD={sieve:'D6913',att:'D4318',proc:'D1557',sc:'D1556',plate:'D1196',aashto:'M145',uscs:'D2487',sg:'C127',all:'PDF'};
 const HT={all:['Consolidated Project Report','Summary and Excel export'],home:['حاسبة الاختبارات الجيوتقنية','ASTM · AASHTO · يعمل بدون إنترنت'],sieve:['حاسبة اختبار المناخل','Sieve Analysis · ASTM D6913'],att:['حاسبة حدود أتربيرج','Atterberg Limits · ASTM D4318'],proc:['حاسبة اختبار بروكتور المعدل','Modified Proctor · ASTM D1557'],sc:['حاسبة اختبار المخروط الرملي','Sand Cone Method · ASTM D1556'],plate:['حاسبة اختبار تحميل اللوحة','Static Plate Load · ASTM D1196'],aashto:['تصنيف التربة AASHTO','AASHTO M145 · Group Index'],uscs:['التصنيف الموحد للتربة','Unified Soil Classification · ASTM D2487'],sg:['الوزن النوعي للركام الخشن','Coarse Aggregate Specific Gravity · ASTM C127']};
@@ -495,7 +503,7 @@ VW.sc=()=>{const cols=S.scCols||[{}];
   return sec('معايرة المخروط',hp('كل نقطة ليها معايرة المخروط اللي استخدمته فيها (كثافة الرمل ووزن الرمل في المخروط) داخل عمود النقطة نفسه، فتقدر تستخدم أكتر من مخروط في نفس التقرير.'))+
     sec('نقاط القياس · كل عمود نقطة',`<div class="row"><table class="pt sct${cols.length>5?' dense':''}"><thead>${head}</thead><tbody>${body}</tbody></table></div><p><button class="s" onclick="scAddCol()">+ إضافة نقطة</button> <button class="s" onclick="scDelCol()">− حذف آخر نقطة</button></p>`)+
     sec('بيانات المختبر وشروط العينة',`<div class="g">${F('mdd','الكثافة الجافة القصوى (g/cm³)',R('proc')?f(R('proc').mdd,3):'')}${F('minc','الحد الأدنى للدمك (%)','95')}${F('mm','أكبر حجم حبيبي (مم)')}${SEL('org','تربة عضوية؟',YN,0)}${SEL('sat','تربة مشبعة؟',YN,0)}</div>`+hp('الطريقة لا تناسب الحصى الأكبر من 38 مم (1.5") أو التربة العضوية أو المشبعة.'))+scAct()};
-const scAct=()=>`<div class="np">${incBar()}</div><div class="np bar"><button onclick="runSC()">احسب كل النقط</button><button class="s" onclick="pdfOut()">PDF</button><button class="s" onclick="xlsxTest()">Excel</button></div><div id="out">${(R('sc')||{}).html||''}</div>`;
+const scAct=()=>`<div class="np bar"><button onclick="runSC()">احسب كل النقط</button><button class="s" onclick="saveTest('sc')">احفظ في التقرير الشامل</button><button class="s" onclick="pdfOut()">PDF</button><button class="s" onclick="xlsxTest()">Excel</button></div><div id="out">${(R('sc')||{}).html||''}</div>`;
 function runSC(){try{saveIn();
   if(pf(el('mm')?.value)>38)throw'أكبر حجم حبيبي يتجاوز 38 مم (1.5"): الطريقة غير مناسبة';
   if(+$('#org').value)throw'تربة عضوية: الطريقة غير مناسبة';if(+$('#sat').value)throw'تربة مشبعة: الطريقة غير مناسبة';
@@ -615,8 +623,8 @@ function reportSection(d,withTitle){
   const tb=d.table?`<table class="dt${d.table.head.length>6?' dense':''}"><tr>${d.table.head.map(h=>`<th>${h}</th>`).join('')}</tr>${d.table.rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`:'';
   const ch=(d.chart?`<div class="chartbox">${chart(d.chart.series,d.chart.o)}</div>`:'')+(d.chart2?`<div class="chartbox">${chart(d.chart2.series,d.chart2.o)}</div>`:'');
   const date=new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
-  return `${withTitle?`<div class="secT">${d.title}</div>`:''}<div class="rephead"><b>${d.sub||''}</b><span>Report date: ${date}</span></div><table class="kv">${kv}</table>${tb}${ch}`}
-function repFoot(){return `<p class="repfoot">Calculated with DCI software · Prepared by GEO / Mohamed Abdo Soliman. Results are subject to review and approval by a registered engineer.</p>`}
+  return `${withTitle?`<div class="secT">${d.title}</div>`:''}<table class="kv">${kv}</table>${tb}${ch}`}
+function repFoot(){return ''}
 function reportHTML(d){return `<div class="rep one" id="rep">${reportHead(d.title)}${reportSection(d,false)}${repFoot()}</div>`}
 function allList(){return (curP().rep||[]).map(e=>e.pdf)}
 function sumGridHTML(E,withRemove){
@@ -685,11 +693,14 @@ function delRep(i){const p=curP();p.rep.splice(i,1);save();render()}
 function clearRep(){if(confirm('Remove all tests from the consolidated report?')){curP().rep=[];save();render()}}
 
 function setPmsg(t,c){const m=$('#pmsg');if(m){m.className='bn '+(c||'o');m.textContent=t}}
+function fitOnePage(el){const MAX=900;el.style.zoom='1';let h=el.getBoundingClientRect().height;let z=1;
+  if(h>MAX){z=MAX/h;el.style.zoom=z.toFixed(4);for(let i=0;i<4;i++){h=el.getBoundingClientRect().height;if(h<=MAX)break;z*=MAX/h;el.style.zoom=z.toFixed(4)}}
+  return z}
 function printRep(){try{const src=$('#rep');if(!src)throw new Error('Nothing to print');
   document.getElementById('printzone')?.remove();
   const pz=document.createElement('div');pz.id='printzone';pz.innerHTML=src.outerHTML;document.body.appendChild(pz);
   const inner=pz.firstElementChild;
-  if(inner.classList.contains('one')){const maxH=1000,h=inner.scrollHeight;if(h>maxH)inner.style.zoom=(maxH/h).toFixed(3)}
+  if(inner.classList.contains('one'))fitOnePage(inner);
   setPmsg('Opening print dialog… If no dialog appears, use Copy.','w');
   window.print()}catch(e){setPmsg('Printing failed: '+(e.message||e)+'. Use Copy.','e')}}
 window.addEventListener('afterprint',()=>{document.getElementById('printzone')?.remove()});
