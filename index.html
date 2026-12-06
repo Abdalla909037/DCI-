@@ -450,7 +450,7 @@ const sievePdf=(r,I,prep,cem)=>({title:'Sieve Analysis Report · ASTM D6913',sub
 VW={};
 VW.sieve=()=>sec('بيانات العينة وأوزان المناخل',sieveBlock())+act('runSieve');
 function runSieve(){try{saveIn();const r=getSieve(),I=n('im'),cem=+$('#cem').value,prep=$('#prep').value;
-  out(sieveHTML(r,cem,prep),'sieve',{p:pmap(r),g:r.g,s:r.s,f:r.f,cu:r.cu,cc:r.cc,d10:r.d10,pdf:sievePdf(r,I,prep,cem)})}catch(e){fail(e)}}
+  out(sieveHTML(r,cem,prep),'sieve',{p:pmap(r),g:r.g,s:r.s,f:r.f,cu:r.cu,cc:r.cc,d10:r.d10,pdf:Object.assign(sievePdf(r,I,prep,cem),{raw:{I,rows:r.rows.map(x=>({l:x.l,size:x.s,ret:x.r}))}})})}catch(e){fail(e)}}
 
 // ---------- atterberg
 const attBlock=()=>`<div class="g">${SEL('pm','تحضير العينة',[['wet','رطبة'],['dry','جافة']],'wet')}${SEL('lm','طريقة حد السيولة',[['m','Multipoint'],['o','One-Point (تجربتان)']],'m')}${SEL('np','لا يمكن تدحرجها (NP)؟',YN,0)}</div><h5 style="margin-top:18px">حد السيولة (LL)</h5>${[1,2,3].map(i=>`<div class="g">${F('b'+i,'عدد الضربات '+i)}${F('lw'+i,'المحتوى المائي (%)')}</div>`).join('')}<h5 style="margin-top:18px">حد اللدونة (PL)</h5><div class="g">${F('pw1','المحتوى المائي (%) · تجربة 1')}${F('pw2','المحتوى المائي (%) · تجربة 2')}</div>`;
@@ -479,7 +479,7 @@ function procAddRow(){saveIn();S.procN=procN()+1;save();render()}
 function procDelRow(){saveIn();if(procN()>5)S.procN=procN()-1;save();render()}
 function runProc(){try{saveIn();const mt=$('#mt').value,sp=PM[mt],vol=n('vol')||sp.vol,mm=n('mm_');
   if(!mm)throw'أدخل وزن القالب الفارغ (g) أولاً';
-  let pts=[];for(let i=1;i<=procN();i++)if(has('ms'+i)){const w=W('rw'+i),wet=(n('ms'+i)-mm)/vol;if(wet<=0)throw'وزن القالب + التربة أقل من وزن القالب الفارغ (نقطة '+i+')';pts.push([w,wet/(1+w/100)])}
+  let pts=[];for(let i=1;i<=procN();i++)if(has('ms'+i)){const w=W('rw'+i),wet=(n('ms'+i)-mm)/vol;if(wet<=0)throw'وزن القالب + التربة أقل من وزن القالب الفارغ (نقطة '+i+')';pts.push([w,wet/(1+w/100),n('ms'+i)])}
   if(pts.length<5)throw'المواصفة ASTM D1557 تطلب 5 نقاط على الأقل (أدخلت '+pts.length+')';
   pts.sort((a,b)=>a[0]-b[0]);
   if(new Set(pts.map(p=>p[0])).size<pts.length)throw'في نقطتين نفس المحتوى المائي: غيّر القيم';
@@ -489,7 +489,7 @@ function runProc(){try{saveIn();const mt=$('#mt').value,sp=PM[mt],vol=n('vol')||
   const peak={x:omc,y:mdd,xl:'OMC '+omcR.toFixed(1)+' %',yl:'MDD '+mdd.toFixed(3)+' g/cm³'};
   const ser=[{pts,line:1,smooth:1,dots:1,c:'#12a150'}];
   const html=`<p class="k">OMC ${omcR.toFixed(1)}% · MDD ${f(mdd,3)} g/cm³</p><p class="hp">الطريقة ${mt} (قالب ${sp.mold} بوصة، ${sp.blows} ضربة/طبقة، 5 طبقات) · القيم من أعلى نقطة في الجدول</p>`+chart(ser,{xl:'المحتوى المائي %',yl:'الكثافة الجافة g/cm³',peak});
-  out(html,'proc',{omc,mdd,pdf:{title:'Modified Proctor Compaction Report · ASTM D1557',sub:'Moisture-density relationship',rows:[['Method',mt+' · '+sp.mold+'-in mold · '+sp.blows+' blows per layer · 5 layers'],['Mold mass (g)',f(mm,0)],['Mold volume (cm³)',f(vol,0)],['Optimum water content, OMC (%)',omcR.toFixed(1)],['Maximum dry density, MDD (g/cm³)',f(mdd,3)],['Basis','Highest point of the measured data']],table:{head:['Water content (%)','Dry density (g/cm³)'],rows:pts.map(p=>[f(p[0],1),f(p[1],3)])},chart:{series:ser,o:{xl:'Water content (%)',yl:'Dry density (g/cm³)',peak}}}})}catch(e){fail(e)}}
+  out(html,'proc',{omc,mdd,pdf:{raw:{mm,vol,pts:pts.map(p=>[p[0],p[2]])},title:'Modified Proctor Compaction Report · ASTM D1557',sub:'Moisture-density relationship',rows:[['Method',mt+' · '+sp.mold+'-in mold · '+sp.blows+' blows per layer · 5 layers'],['Mold mass (g)',f(mm,0)],['Mold volume (cm³)',f(vol,0)],['Optimum water content, OMC (%)',omcR.toFixed(1)],['Maximum dry density, MDD (g/cm³)',f(mdd,3)],['Basis','Highest point of the measured data']],table:{head:['Water content (%)','Dry density (g/cm³)'],rows:pts.map(p=>[f(p[0],1),f(p[1],3)])},chart:{series:ser,o:{xl:'Water content (%)',yl:'Dry density (g/cm³)',peak}}}})}catch(e){fail(e)}}
 
 // ---------- sand cone: points as columns, several points in one report
 const SC_F=[['rho','كثافة الرمل للمخروط (g/cm³)','Sand density of this cone (g/cm³)'],['cn','وزن الرمل في المخروط (g)','Sand weight in cone (g)'],['ic','وزن الجرة + الرمل قبل (g)','Jar + sand before (g)'],['fc','وزن الجرة + الرمل بعد (g)','Jar + sand after (g)'],['sw','وزن التربة الرطبة المستخرجة (g)','Wet soil extracted (g)'],['mw','نسبة المحتوى المائي (%)','Moisture content (%)']];
@@ -563,7 +563,7 @@ VW.plate=()=>{const dia=V('dia','60'),area=(SHEET[dia]||SHEET[60]).area;
 function runPlate(){try{saveIn();const dia=+$('#dia').value,diaMM=dia*10,ref=n('ref')||1.27,D=n('des'),ltype=$('#ltype').value,soil=ltype==='found'?'sand':'clay',PD=projData(),isV=PD.stype==='villa',layerNo=isV?(txt('layer')||'–'):'–',rname=PD.roadName||'–',rlev=PD.level||'–',tot=isV?(txt('total')||'–'):'–',stopN=isV?(txt('stopL')||'–'):'–',replN=isV?(txt('replL')||'–'):'–',area=Math.PI*(diaMM/1000)**2/4,areaCm=SHEET[dia].area;
   if(!(D>=1&&D<=5))throw'الحمل التصميمي لازم يكون بين 1 و 5 kg/cm²';
   const seq=plateSeq(D),rows=[];
-  seq.forEach((q,j)=>{const ds=[1,2,3].filter(k=>has('f'+k+'_'+q.tag)).map(k=>n('f'+k+'_'+q.tag));if(!ds.length)return;const bar=barOf(q.p,areaCm);rows.push({j,t:q.t,p:q.p,m:sum(ds)/ds.length,ton:tonOf(bar),lab:stageEn(q.t)})});
+  seq.forEach((q,j)=>{const ds=[1,2,3].filter(k=>has('f'+k+'_'+q.tag)).map(k=>n('f'+k+'_'+q.tag));if(!ds.length)return;const bar=barOf(q.p,areaCm);rows.push({j,t:q.t,p:q.p,m:sum(ds)/ds.length,ton:tonOf(bar),lab:stageEn(q.t),ds})});
   const sdR=rows.find(r=>r.t==='SD');
   if(!sdR)throw'أدخل قراءات الديالات عند الحمل التصميمي (صف SD) على الأقل';
   const swR=rows.find(r=>r.t==='SW');
@@ -581,7 +581,7 @@ function runPlate(){try{saveIn();const dia=+$('#dia').value,diaMM=dia*10,ref=n('
     `<p>المقام = 2 × SD(cm) = ${f(Dn,4)} · N = 1 − ${mu}² = ${f(N,4)}<br>(N ÷ المقام) × (${D} × π × ${f(rCm,1)}) ÷ 10.2</p>`+(k==null?'':`<p class="hp">معامل رد فعل التربة k ≈ ${f(k,1)} MN/m³</p>`)+
     chart(ser,{kind:'stress',D,dia});
   const table={head:['Stage','Stress (kg/cm²)','Load (ton)','Mean settlement (mm)'],rows:rows.map(r=>[r.lab,f(r.p,2),f(r.ton,4),f(r.m,2)])};
-  out(html,'plate',{res,pass,k,layerNo,ltype:ltype,pdf:{title:'Static Plate Load Test Report · ASTM D1196',sub:'Plate diameter '+dia+' cm · design stress '+D+' kg/cm²',rows:[['Plate diameter (cm)',dia],['Structure',isV?'Villa':'Road'],...(isV?[['Total number of layers',tot],['Stop level layers (soil)',stopN],['Replacement layers (foundation level)',replN],['Layer No.',layerNo]]:[['Road name',rname],['Level (m)',rlev]]),['Level type',ltype==='stop'?'Stop level (clay, μ = 0.27)':ltype==='found'?'Foundation level (sand and gravel, μ = 0.30)':'Excavation soil (clay, μ = 0.27)'],['Design stress (kg/cm²)',D],['Test status',complete?'Complete (loading, soaking and unloading)':'Partial: recorded stages only'],['Dry settlement, SD (mm)',f(sd,2)],['Soaked settlement, SW (mm)',hasSW?f(sw,2):'Not recorded'],['Swell, ΔS = SW − SD (mm)',hasSW?f(delta,2):'Not evaluated'],['Swell criterion (mm)','≤ 0.20'],['Swell verdict',hasSW?(swPass?'Pass':'Fail'):'Not evaluated'],['Denominator, 2 × SD (cm)',f(Dn,4)],['Formula','[(1 − μ²) ÷ D] × (q × π × r) ÷ 10.2'],['Calculated result',f(res,1)],['Acceptance limit',th],['Bearing verdict',pass?'Pass':'Fail'],['Subgrade reaction, k (MN/m³)',k==null?'–':f(k,1)]],table,chart:{series:ser.map(x=>({...x})),o:{kind:'stress',D,dia}}}})}catch(e){fail(e)}}
+  out(html,'plate',{res,pass,k,layerNo,ltype:ltype,pdf:{raw:{rows:rows.map(r=>({t:r.t,p:r.p,ds:r.ds,lab:r.lab})),mu,limit:th,D,rCm},title:'Static Plate Load Test Report · ASTM D1196',sub:'Plate diameter '+dia+' cm · design stress '+D+' kg/cm²',rows:[['Plate diameter (cm)',dia],['Structure',isV?'Villa':'Road'],...(isV?[['Total number of layers',tot],['Stop level layers (soil)',stopN],['Replacement layers (foundation level)',replN],['Layer No.',layerNo]]:[['Road name',rname],['Level (m)',rlev]]),['Level type',ltype==='stop'?'Stop level (clay, μ = 0.27)':ltype==='found'?'Foundation level (sand and gravel, μ = 0.30)':'Excavation soil (clay, μ = 0.27)'],['Design stress (kg/cm²)',D],['Test status',complete?'Complete (loading, soaking and unloading)':'Partial: recorded stages only'],['Dry settlement, SD (mm)',f(sd,2)],['Soaked settlement, SW (mm)',hasSW?f(sw,2):'Not recorded'],['Swell, ΔS = SW − SD (mm)',hasSW?f(delta,2):'Not evaluated'],['Swell criterion (mm)','≤ 0.20'],['Swell verdict',hasSW?(swPass?'Pass':'Fail'):'Not evaluated'],['Denominator, 2 × SD (cm)',f(Dn,4)],['Formula','[(1 − μ²) ÷ D] × (q × π × r) ÷ 10.2'],['Calculated result',f(res,1)],['Acceptance limit',th],['Bearing verdict',pass?'Pass':'Fail'],['Subgrade reaction, k (MN/m³)',k==null?'–':f(k,1)]],table,chart:{series:ser.map(x=>({...x})),o:{kind:'stress',D,dia}}}})}catch(e){fail(e)}}
 
 // ---------- classification
 VW.aashto=()=>sec('المناخل · D6913',sieveBlock())+sec('حدود أتربيرج · D4318',attBlock())+act('runAASHTO');
@@ -712,13 +712,143 @@ function pdfOut(){const d=(R(S.v)||{}).pdf||(S.v==='sc'?scPdf():null);
   $('#out').innerHTML=`<div class="np"><div class="bn o" id="pmsg">Report ready in English. Choose how to save it:</div><div class="pdfbtns"><button onclick="printRep()">Print / Save as PDF</button><button class="s" onclick="copyRep()">Copy</button></div></div>`+reportHTML(d);
   $('#rep')?.scrollIntoView?.({behavior:'smooth',block:'start'});
 }
-function xlsxTest(){const d=(R(S.v)||{}).pdf||(S.v==='sc'?scPdf():null);
-  if(!d){$('#out').innerHTML=bn('w','Calculate the test first, then press Excel.');return}
-  const rows=[[d.title],[d.sub||''],[]];pRows().forEach(r=>rows.push([r[0],String(r[1])]));rows.push([]);rows.push(['Test data','Value']);
-  (d.rows||[]).forEach(r=>rows.push([r[0],String(r[1])]));
-  if(d.table){rows.push([]);rows.push(d.table.head.map(String));d.table.rows.forEach(r=>rows.push(r.map(String)))}
-  try{const u8=buildXlsx(rows,[38,30,20,20,20,20,20,20]),name=`GEO-${S.v}-${new Date().toISOString().slice(0,10)}.xlsx`;
-    $('#out').insertAdjacentHTML('afterbegin',bn('o',`<a class="xbtn" href="data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,${b64u8(u8)}" download="${name}">⬇ Download this test as Excel</a>`))}catch(e){fail(e)}}
+// ---------- single test Excel: logos, report content, live formulas and live charts
+const xc=(ref,c)=>{const s=c.s??0;
+  if(c.f!=null)return `<c r="${ref}" s="${s}"><f>${xesc(c.f)}</f>${typeof c.v==='number'&&isFinite(c.v)?`<v>${c.v}</v>`:''}</c>`;
+  if(c.v==null||c.v==='')return `<c r="${ref}" s="${s}"/>`;
+  if(typeof c.v==='number'&&isFinite(c.v))return `<c r="${ref}" s="${s}"><v>${c.v}</v></c>`;
+  return `<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${xesc(c.v)}</t></is></c>`};
+const colI=s=>{let n=0;for(const ch of s)n=n*26+(ch.charCodeAt(0)-64);return n-1};
+function sheetRowsXML(M,H){const rows={};Object.keys(H).forEach(r=>{rows[+r]=rows[+r]||[]});Object.keys(M).forEach(ref=>{const m=/^([A-Z]+)(\d+)$/.exec(ref);const r=+m[2];(rows[r]=rows[r]||[]).push({ref,col:colI(m[1]),c:M[ref]})});
+  return Object.keys(rows).map(Number).sort((a,b)=>a-b).map(r=>`<row r="${r}"${H[r]?` ht="${H[r]}" customHeight="1"`:''}>${rows[r].sort((a,b)=>a.col-b.col).map(x=>xc(x.ref,x.c)).join('')}</row>`).join('')}
+async function dataUrlInfo(src){const m=/^data:image\/(png|jpeg);base64,(.*)$/.exec(src||'');if(!m)return null;
+  const bin=atob(m[2]),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+  let w=300,h=200;try{const d=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res([im.naturalWidth||im.width,im.naturalHeight||im.height]);im.onerror=rej;im.src=src});w=d[0];h=d[1]}catch(e){}
+  return{bytes:u8,ext:m[1]==='png'?'png':'jpeg',w,h}}
+function chartXML(ch){const ser=ch.series.map((s,i)=>{const ln=s.line?`<c:spPr><a:ln w="22225"><a:solidFill><a:srgbClr val="${s.color}"/></a:solidFill></a:ln></c:spPr>`:`<c:spPr><a:ln w="19050"><a:noFill/></a:ln></c:spPr>`;
+    return `<c:ser><c:idx val="${i}"/><c:order val="${i}"/><c:tx><c:v>${xesc(s.name)}</c:v></c:tx>${ln}<c:marker><c:symbol val="${s.marker||'circle'}"/><c:size val="${s.msize||6}"/><c:spPr><a:solidFill><a:srgbClr val="${s.color}"/></a:solidFill><a:ln><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:ln></c:spPr></c:marker><c:xVal><c:numRef><c:f>${xesc(s.xRef)}</c:f></c:numRef></c:xVal><c:yVal><c:numRef><c:f>${xesc(s.yRef)}</c:f></c:numRef></c:yVal><c:smooth val="0"/></c:ser>`}).join('');
+  const ttl=t=>`<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1000" b="1"/></a:pPr><a:r><a:rPr lang="en-US" sz="1000" b="1"/><a:t>${xesc(t)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>`;
+  const grid=`<c:majorGridlines><c:spPr><a:ln w="6350"><a:solidFill><a:srgbClr val="D9E2DF"/></a:solidFill></a:ln></c:spPr></c:majorGridlines>`;
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><c:roundedCorners val="0"/><c:chart>${ttl(ch.title)}<c:autoTitleDeleted val="0"/><c:plotArea><c:layout/><c:scatterChart><c:scatterStyle val="lineMarker"/><c:varyColors val="0"/>${ser}<c:axId val="50010"/><c:axId val="50020"/></c:scatterChart><c:valAx><c:axId val="50010"/><c:scaling>${ch.logx?'<c:logBase val="10"/>':''}<c:orientation val="minMax"/>${ch.xmin!=null?`<c:min val="${ch.xmin}"/>`:''}${ch.xmax!=null?`<c:max val="${ch.xmax}"/>`:''}</c:scaling><c:delete val="0"/><c:axPos val="b"/>${grid}${ttl(ch.xTitle)}<c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="out"/><c:minorTickMark val="none"/><c:tickLblPos val="low"/><c:crossAx val="50020"/><c:crosses val="autoZero"/><c:crossBetween val="midCat"/></c:valAx><c:valAx><c:axId val="50020"/><c:scaling><c:orientation val="minMax"/>${ch.ymin!=null?`<c:min val="${ch.ymin}"/>`:''}${ch.ymax!=null?`<c:max val="${ch.ymax}"/>`:''}</c:scaling><c:delete val="0"/><c:axPos val="l"/>${grid}${ttl(ch.yTitle)}<c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="out"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:crossAx val="50010"/><c:crosses val="autoZero"/><c:crossBetween val="midCat"/></c:valAx></c:plotArea><c:legend><c:legendPos val="b"/><c:overlay val="0"/></c:legend><c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart></c:chartSpace>`}
+// build the whole single-test workbook (one sheet)
+async function singleSpec(d,key){
+  const M={},H={1:66,2:8,3:26},merges=[],imgs=[],charts=[];let R=6;
+  const put=(ref,c)=>{M[ref]=c};
+  const kv=(label,value)=>{put(`A${R}`,{v:label,s:6});put(`B${R}`,{v:value==null?'':String(value),s:7});merges.push(`B${R}:H${R}`);R++};
+  // logos on row 1: DCI first (far left), each added logo next, spread evenly to the right
+  const srcs=[brandSrc(),...curLogos()];const n=srcs.length;
+  for(let i=0;i<n;i++){const info=await dataUrlInfo(srcs[i]);if(!info)continue;imgs.push({info,col:n===1?0:Math.round(i*6/(n-1)),row:0})}
+  put('A3',{v:d.title,s:3});merges.push('A3:H3');
+  put('A4',{v:d.sub||'',s:2});merges.push('A4:H4');
+  pRows().forEach(([a,b])=>kv(a,b));
+  const FORMULA_LABELS=['Mold mass (g)','Mold volume (cm³)','Initial dry mass (g)','Design stress (kg/cm²)','Acceptance limit','Denominator, 2 × SD (cm)','Calculated result','Overall verdict','Bearing verdict'];
+  const PROJ_LABELS=pRows().map(r=>r[0]);
+  (d.rows||[]).forEach(([a,b])=>{if(!(d.raw&&FORMULA_LABELS.includes(a))&&!PROJ_LABELS.includes(a))kv(a,b)});
+  R++;
+  const raw=d.raw;
+  const head=(arr)=>{arr.forEach((t,i)=>put(`${String.fromCharCode(65+i)}${R}`,{v:t,s:1}));H[R]=30;R++};
+  const tableText=()=>{if(!d.table)return;head(d.table.head);d.table.rows.forEach(r=>{r.forEach((c,i)=>put(`${String.fromCharCode(65+i)}${R}`,{v:String(c),s:2}));R++})};
+  if(key==='proc'&&raw){
+    const mmR=R;put(`A${R}`,{v:'Mold mass (g)',s:6});put(`B${R}`,{v:raw.mm,s:2});merges.push(`B${R}:H${R}`);R++;
+    const volR=R;put(`A${R}`,{v:'Mold volume (cm³)',s:6});put(`B${R}`,{v:raw.vol,s:2});merges.push(`B${R}:H${R}`);R++;
+    R++;head(['Point','Mold + soil (g)','Water content (%)','Wet density (g/cm³)','Dry density (g/cm³)']);
+    const r1=R;const dry=[];
+    raw.pts.forEach(([w,ms],i)=>{const wet=(ms-raw.mm)/raw.vol,dr=wet/(1+w/100);dry.push(dr);
+      put(`A${R}`,{v:'P'+(i+1),s:2});put(`B${R}`,{v:ms,s:2});put(`C${R}`,{v:w,s:2});
+      put(`D${R}`,{f:`(B${R}-$B$${mmR})/$B$${volR}`,v:wet,s:4});put(`E${R}`,{f:`D${R}/(1+C${R}/100)`,v:dr,s:4});R++});
+    const rn=R-1;
+    const mi=dry.indexOf(Math.max(...dry));const omc=raw.pts[mi][0],mdd=dry[mi];
+    const omcR=R;put(`A${R}`,{v:'Optimum water content, OMC (%)',s:6});put(`B${R}`,{f:`INDEX(C${r1}:C${rn},MATCH(MAX(E${r1}:E${rn}),E${r1}:E${rn},0))`,v:omc,s:5});merges.push(`B${R}:H${R}`);R++;
+    const mddR=R;put(`A${R}`,{v:'Maximum dry density, MDD (g/cm³)',s:6});put(`B${R}`,{f:`MAX(E${r1}:E${rn})`,v:mdd,s:4});merges.push(`B${R}:H${R}`);R++;
+    R++;
+    charts.push({title:'Moisture-density relationship',xTitle:'Water content (%)',yTitle:'Dry density (g/cm³)',series:[
+      {name:'Measured points',xRef:`Report!$C$${r1}:$C$${rn}`,yRef:`Report!$E$${r1}:$E$${rn}`,color:'17604F',line:false,marker:'circle',msize:7},
+      {name:'OMC / MDD',xRef:`Report!$B$${omcR}`,yRef:`Report!$B$${mddR}`,color:'D99A00',line:false,marker:'diamond',msize:10}]});
+  } else if(key==='sieve'&&raw){
+    const iR=R;put(`A${R}`,{v:'Initial dry mass (g)',s:6});put(`B${R}`,{v:raw.I,s:2});merges.push(`B${R}:H${R}`);R++;R++;
+    head(['Sieve','Size (mm)','Retained (g)','Cumulative retained (g)','Passing (%)']);
+    const r1=R;let cum=0;const pts=[];
+    raw.rows.forEach(x=>{cum+=x.ret;const pass=Math.max(0,(raw.I-cum)/raw.I*100);
+      put(`A${R}`,{v:x.l,s:2});put(`B${R}`,{v:x.size,s:2});put(`C${R}`,{v:x.ret,s:2});
+      put(`D${R}`,{f:`SUM(C$${r1}:C${R})`,v:cum,s:4});put(`E${R}`,{f:`MAX(0,($B$${iR}-D${R})/$B$${iR}*100)`,v:pass,s:4});pts.push(R);R++});
+    const rn=R-1;R++;
+    charts.push({title:'Particle size distribution',xTitle:'Particle size (mm, log scale)',yTitle:'Percent passing (%)',logx:true,ymin:0,ymax:100,series:[
+      {name:'Percent passing',xRef:`Report!$B$${r1}:$B$${rn}`,yRef:`Report!$E$${r1}:$E$${rn}`,color:'17604F',line:true,marker:'circle',msize:6}]});
+  } else if(key==='plate'&&raw){
+    const dR=R;put(`A${R}`,{v:'Design stress (kg/cm²)',s:6});put(`B${R}`,{v:raw.D,s:2});merges.push(`B${R}:H${R}`);R++;
+    const muR=R;put(`A${R}`,{v:"Poisson's ratio, μ",s:6});put(`B${R}`,{v:raw.mu,s:2});merges.push(`B${R}:H${R}`);R++;
+    const limR=R;put(`A${R}`,{v:'Acceptance limit',s:6});put(`B${R}`,{v:raw.limit,s:2});merges.push(`B${R}:H${R}`);R++;
+    const rR=R;put(`A${R}`,{v:'Plate radius, r (cm)',s:6});put(`B${R}`,{v:raw.rCm,s:2});merges.push(`B${R}:H${R}`);R++;
+    R++;head(['Stage','Stress (kg/cm²)','Dial 1 (mm)','Dial 2 (mm)','Dial 3 (mm)','Mean settlement (mm)']);
+    const r1=R;let sdRow=null,peakRow=null;const rowsOf=[];
+    raw.rows.forEach((x,i)=>{put(`A${R}`,{v:x.lab,s:2});put(`B${R}`,{v:x.p,s:2});
+      const ds=x.ds||[];[0,1,2].forEach(k=>{if(ds[k]!=null)put(`${'CDE'[k]}${R}`,{v:ds[k],s:2})});
+      const mean=ds.length?ds.reduce((a,b)=>a+b,0)/ds.length:null;
+      put(`F${R}`,{f:`AVERAGE(C${R}:E${R})`,v:mean==null?undefined:mean,s:5});
+      if(x.t==='SD')sdRow=R;if(x.t!=='U')peakRow=R;rowsOf.push({row:R,t:x.t,mean});R++});
+    const rn=R-1;R++;
+    const sdMean=rowsOf.find(r=>r.t==='SD')?.mean??null;
+    const sdRes=R;put(`A${R}`,{v:'Mean settlement at design stress (mm)',s:6});put(`B${R}`,{f:`F${sdRow}`,v:sdMean,s:5});merges.push(`B${R}:H${R}`);R++;
+    const denR=R;put(`A${R}`,{v:'Denominator, 2 × SD (cm)',s:6});put(`B${R}`,{f:`2*B${sdRes}/10`,v:sdMean==null?undefined:2*sdMean/10,s:4});merges.push(`B${R}:H${R}`);R++;
+    const N=1-raw.mu*raw.mu,resV=sdMean==null?undefined:N/(2*sdMean/10)*(raw.D*Math.PI*raw.rCm)/10.2;
+    const resR=R;put(`A${R}`,{v:'Calculated result',s:6});put(`B${R}`,{f:`(1-B${muR}^2)/B${denR}*(B${dR}*PI()*B${rR})/10.2`,v:resV,s:5});merges.push(`B${R}:H${R}`);R++;
+    put(`A${R}`,{v:'Verdict',s:6});put(`B${R}`,{f:`IF(B${resR}>=B${limR},"Pass","Fail")`,s:2});merges.push(`B${R}:H${R}`);R++;
+    R++;
+    const upRows=rowsOf.filter(r=>r.t!=='U'&&r.mean!=null),downRows=rowsOf.filter(r=>(r.t==='U'||r.row===peakRow)&&r.mean!=null);
+    const ser=[];
+    if(upRows.length>1)ser.push({name:'Loading',xRef:`Report!$F$${upRows[0].row}:$F$${upRows[upRows.length-1].row}`,yRef:`Report!$B$${upRows[0].row}:$B$${upRows[upRows.length-1].row}`,color:'C0392B',line:true,marker:'circle',msize:6});
+    if(downRows.length>1)ser.push({name:'Unloading',xRef:`Report!$F$${downRows[0].row}:$F$${downRows[downRows.length-1].row}`,yRef:`Report!$B$${downRows[0].row}:$B$${downRows[downRows.length-1].row}`,color:'1F5FBF',line:true,marker:'circle',msize:6});
+    if(ser.length)charts.push({title:'Stress-settlement curve',xTitle:'Mean settlement (mm)',yTitle:'Stress (kg/cm²)',series:ser});
+  } else {
+    tableText();
+  }
+  // chart area under the data
+  const chartTop=R;
+  charts.forEach((c,i)=>{c.from=[0,chartTop+i*24];c.to=[8,chartTop+i*24+22]});
+  if(charts.length)R=chartTop+charts.length*24;
+  return{M,H,merges,imgs,charts,last:R}
+}
+async function xlsxTest(){
+  const d=(R(S.v)||{}).pdf||(S.v==='sc'?scPdf():null);
+  if(!d){$('#out').insertAdjacentHTML('afterbegin',bn('w','Calculate the test first, then press Excel.'));return}
+  try{
+    const sp=await singleSpec(d,S.v);
+    const widths=[34,16,16,16,16,16,16,16];
+    const cols=`<cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols>`;
+    const merges=`<mergeCells count="${sp.merges.length}">${sp.merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`;
+    const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>${cols}<sheetData>${sheetRowsXML(sp.M,sp.H)}</sheetData>${merges}<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/><drawing r:id="rId1"/></worksheet>`;
+    const enc=new TextEncoder();const files=[];
+    const ct=['<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/>',
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>'];
+    sp.charts.forEach((c,i)=>ct.push(`<Override PartName="/xl/charts/chart${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`));
+    ct.push('</Types>');
+    // images and anchors
+    const rels=[];const anchors=[];let rid=1,id=2;
+    sp.imgs.forEach((im,i)=>{const name=`image${i+1}.${im.info.ext}`;files.push({name:'xl/media/'+name,data:im.info.bytes});
+      rels.push(`<Relationship Id="rId${rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${name}"/>`);
+      const hpx=60,wpx=Math.round(hpx*im.info.w/im.info.h);
+      anchors.push(`<xdr:oneCellAnchor><xdr:from><xdr:col>${im.col}</xdr:col><xdr:colOff>${i>0?0:0}</xdr:colOff><xdr:row>${im.row}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="${wpx*9525}" cy="${hpx*9525}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${id}" name="Logo ${i+1}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId${rid}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${wpx*9525}" cy="${hpx*9525}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`);
+      rid++;id++});
+    sp.charts.forEach((c,i)=>{files.push({name:`xl/charts/chart${i+1}.xml`,data:enc.encode(chartXML(c))});
+      rels.push(`<Relationship Id="rId${rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="../charts/chart${i+1}.xml"/>`);
+      anchors.push(`<xdr:twoCellAnchor><xdr:from><xdr:col>${c.from[0]}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${c.from[1]}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>${c.to[0]}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${c.to[1]}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${id}" name="Chart ${i+1}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart r:id="rId${rid}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor>`);
+      rid++;id++});
+    const drawing=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart">${anchors.join('')}</xdr:wsDr>`;
+    files.push({name:'[Content_Types].xml',data:enc.encode(ct.join(''))});
+    files.push({name:'_rels/.rels',data:enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>')});
+    files.push({name:'xl/workbook.xml',data:enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Report" sheetId="1" r:id="rId1"/></sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>')});
+    files.push({name:'xl/_rels/workbook.xml.rels',data:enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>')});
+    files.push({name:'xl/styles.xml',data:enc.encode(stylesXML())});
+    files.push({name:'xl/worksheets/sheet1.xml',data:enc.encode(sheet)});
+    files.push({name:'xl/worksheets/_rels/sheet1.xml.rels',data:enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>')});
+    files.push({name:'xl/drawings/drawing1.xml',data:enc.encode(drawing)});
+    files.push({name:'xl/drawings/_rels/drawing1.xml.rels',data:enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+rels.join('')+'</Relationships>')});
+    const u8=zipFiles(files);
+    const name=`GEO-${S.v}-${new Date().toISOString().slice(0,10)}.xlsx`;
+    $('#out').insertAdjacentHTML('afterbegin',bn('o',`<a class="xbtn" href="data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,${b64u8(u8)}" download="${name}">⬇ Download this test as Excel</a>`));
+  }catch(e){fail(e)}
+}
+function stylesXML(){return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="0.000"/><numFmt numFmtId="165" formatCode="0.00"/></numFmts><fonts count="4"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="13"/><color rgb="FF14403A"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FF14403A"/><name val="Arial"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF14403A"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF3F6F5"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFBFCAC6"/></left><right style="thin"><color rgb="FFBFCAC6"/></right><top style="thin"><color rgb="FFBFCAC6"/></top><bottom style="thin"><color rgb="FFBFCAC6"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf><xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="3" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf></cellXfs></styleSheet>'}
 // ---------- navigation
 function go(v){if(document.querySelector('#v input,#v select'))saveIn();S.v=v;save();scrollTo(0,0);render()}
 function resetAll(){if(confirm('مسح كل النتائج والمدخلات؟')){S.res={};S.inp={};save();render()}}
